@@ -4,7 +4,9 @@ A free, browser-only color palette generator for designers. Pick a color-theory
 formula, generate a five-color palette, lock colors you like, copy HEX/RGB
 values, and export the palette as an SVG.
 
-Deployed at <https://color.vannrith.com/>.
+Deployed at <https://color.chassis.work/>.
+
+![The color.v palette generator showing five generated color swatches](./public/screenshot.jpeg)
 
 ## Stack
 
@@ -34,7 +36,9 @@ pnpm test:ui       # Playwright UI mode
 ```
 
 Tests run against the Astro dev server on port **1996** and use the Chromium
-installed on your system (no `playwright install` step). Override the browser
+installed on your system (no `playwright install` step). On macOS the config
+looks for Google Chrome, Chromium, Edge and Brave in `/Applications`; on Linux
+it looks for Chromium/Chrome in `/usr/bin` and `/snap/bin`. Override the browser
 path with `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chromium`.
 
 See [AGENTS.md](./AGENTS.md) for architecture, conventions, and test details.

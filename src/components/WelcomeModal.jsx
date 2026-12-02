@@ -10,9 +10,16 @@ const WelcomeModal = ({ open, onStart }) => {
       }}
       dismissible={false}
       title={
-        <span className="flex items-center gap-3">
-          <img src="/favicon.svg" alt="" className="h-10 w-10 shrink-0" />
-          <span>Welcome to ColorPalette.Gen!</span>
+        <span className="flex items-start flex-col justify-start gap-3">
+          <img
+            src="/favicon.svg"
+            alt=""
+            width="48"
+            height="48"
+            className="h-12 w-12 shrink-0"
+            style={{ filter: "drop-shadow(0 8px 16px rgba(2, 6, 23, 0.45))" }}
+          />
+          <span>Welcome!</span>
         </span>
       }
       description="Pick a color formula, then press Start. Regenerate with the button or the space key, lock the colors you like, and click any HEX or RGB value to copy it."

@@ -69,7 +69,13 @@ const FormulaSelect = ({ value, options, onChange }) => {
   };
 
   const handleTriggerKeyDown = (event) => {
-    if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
+      close(true);
+      return;
+    }
+
+    if (event.key === "Enter" || event.key === " " || event.key === "ArrowDown") {
       event.preventDefault();
       setOpen(true);
     }

@@ -93,7 +93,7 @@ test.describe('color.v app shell', () => {
     await waitForAppReady(page);
 
     await expect(page.getByTestId('welcome-modal')).toBeVisible();
-    await expect(page.getByTestId('welcome-modal')).toContainText('Welcome to ColorPalette.Gen!');
+    await expect(page.getByTestId('welcome-modal')).toContainText('Welcome!');
     await expect(page.getByTestId('start-button')).toBeVisible();
 
     await page.getByTestId('start-button').click();
@@ -146,6 +146,35 @@ test.describe('color.v app shell', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('exposes canonical URL and social metadata', async ({ page }) => {
+    await page.goto('/');
+    await waitForAppReady(page);
+
+    await expect(page).toHaveTitle('color.v — Free Color Palette Generator');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://color.chassis.work/'
+    );
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      'content',
+      'https://color.chassis.work/'
+    );
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      'content',
+      'https://color.chassis.work/feature.jpg'
+    );
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      'summary_large_image'
+    );
+
+    const structuredData = JSON.parse(
+      await page.locator('script[type="application/ld+json"]').textContent()
+    );
+    expect(structuredData['@type']).toBe('WebApplication');
+    expect(structuredData.url).toBe('https://color.chassis.work/');
+  });
 });
 
 test.describe('generation', () => {
@@ -171,6 +200,25 @@ test.describe('generation', () => {
       .poll(async () => (await hexValues(page)).join(','))
       .not.toBe(before);
     await expect(colorCards(page)).toHaveCount(5);
+  });
+
+  test('Space on a focused control does not regenerate the palette', async ({ page }) => {
+    await startApp(page);
+    const before = (await hexValues(page)).join(',');
+
+    const trigger = page.getByTestId('formula-select');
+    await trigger.click();
+    await expect(page.getByTestId('formula-option-random')).toBeFocused();
+
+    // Move focus to the last option and choose it with Space. The global
+    // shortcut must leave the key to the listbox instead of regenerating.
+    await page.keyboard.press('End');
+    await expect(page.getByTestId('formula-option-triadic')).toBeFocused();
+    await page.keyboard.press('Space');
+
+    await expect(trigger).toHaveAttribute('data-value', 'triadic');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect((await hexValues(page)).join(',')).toBe(before);
   });
 
   test('formula dropdown exposes every formula', async ({ page }) => {

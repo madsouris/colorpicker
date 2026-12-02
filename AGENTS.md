@@ -6,7 +6,7 @@ Guidance for agents and contributors working in this repository.
 
 `color.v` is a free, browser-only color palette generator for designers. The site
 is statically generated with Astro and the interactive UI is a React island.
-It is deployed at <https://color.vannrith.com/>.
+It is deployed at <https://color.chassis.work/>.
 
 Each generation produces **5 colors**. Users can select a color-theory formula,
 regenerate, lock individual colors, click a HEX/RGB value to copy it, and
@@ -45,7 +45,7 @@ src/
 │   ├── FormulaSelect.jsx     # Custom Glass listbox for the color formula
 │   └── WelcomeModal.jsx      # Glisse Dialog shown on first visit
 ├── layouts/Layout.astro      # HTML shell, SEO/meta tags
-├── logic/colorGenerator.js   # Color conversions, monochromatic generator, SVG export
+├── logic/colorGenerator.js   # Conversions + all four palette generators + SVG export
 ├── pages/index.astro         # Renders <App client:load />
 └── styles/global.css         # Tailwind import + app layout/helper styles
 tests/
@@ -56,14 +56,18 @@ playwright.config.js          # Playwright config (system Chromium)
 ## Color logic
 
 `src/logic/colorGenerator.js` contains the shared conversions
-(`hexToRgb`, `rgbToHsl`, `hslToRgb`, `rgbToHex`), contrast helper,
-`generatePalette` (monochromatic), and `createPaletteSvg`.
+(`hexToRgb`, `rgbToHsl`, `hslToRgb`, `rgbToHex`, `hexToHsl`, `hslToHex`), the
+contrast helper, `getRandomHexColor`, all four palette generators
+(monochromatic, analogous, complementary, triadic), and `createPaletteSvg`.
+`App.jsx` only imports these; keep new color math in the logic module.
 
-The analogous, complementary, and triadic generators currently live in
-`App.jsx` along with `hexToHSL`/`hslToHex`. If you move them, keep the UI
-behavior identical and update the tests.
+The monochromatic branch of `generatePalette` is the only formula handled there;
+other names fall through to random colors. `App.jsx` dispatches analogous,
+complementary and triadic to their own generators. `getRandomHexColor`
+intentionally makes a single `Math.random` call so the Playwright seed stays
+deterministic.
 
-Palette shape is an array of objects:
+Palette shape is an array of objects (every generator fills all fields):
 
 ```js
 { hex: '#RRGGBB', rgb: 'rgb(r,g,b)', hsl: { h, s, l }, locked: boolean }
@@ -75,8 +79,9 @@ Playwright tests are in `tests/`. They run against the real Astro dev server,
 which the config starts automatically via `pnpm dev` on port **1996**.
 
 - **System Chromium only.** `playwright.config.js` resolves an installed
-  Chromium (`/usr/bin/chromium`, `/usr/bin/chromium-browser`, Chrome, or
-  `/snap/bin/chromium`). Playwright browsers are intentionally not downloaded.
+  browser: Google Chrome, Chromium, Edge or Brave in `/Applications` on macOS,
+  and Chromium/Chrome in `/usr/bin` or `/snap/bin` on Linux. Playwright browsers
+  are intentionally not downloaded.
   Override with `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chromium`.
 - No `pnpm exec playwright install` is required or desired.
 - Tests inject a deterministic `Math.random` LCG (seed `2`) so palette output is
@@ -109,15 +114,20 @@ which the config starts automatically via `pnpm dev` on port **1996**.
 - The page's dynamic palette gradient is marked with `data-glisse-backdrop=""`
   so the glass can refract it in every browser. Keep that marker on the element
   directly behind the glass, and give glass a `borderRadius` (its shape).
-- Palette swatches mark themselves as backdrops too. Copy and lock buttons set
-  `tint={getContrastingTextColor(color.hex)}` so labels stay readable on both
-  light and dark swatches.
+- Palette swatches are `Glass` cards. Their exact swatch color is set as an
+  inline `backgroundColor` so the visible color matches the HEX, and they mark
+  themselves as backdrops for the glass copy/lock buttons. Copy and lock buttons
+  set `tint={getContrastingTextColor(color.hex)}` so labels stay readable on
+  both light and dark swatches.
 - Keep color calculations in plain JavaScript; React components should stay
   focused on state and rendering.
 - Preserve the 5-color palette contract unless the product spec changes.
 - All palette updates must return new arrays/objects (no mutation) so locks and
   React re-renders behave correctly.
-- Spacebar regenerates the palette unless focus is in an `input` or `select`.
+- Spacebar regenerates the palette unless focus is on a control that consumes
+  Space (input, textarea, select, button, link, or listbox). The global handler
+  skips those targets, `defaultPrevented` events, key repeats and modifier
+  chords.
 - Locked colors must survive regeneration; Reset sets the formula to `random`,
   unlocks everything, and regenerates.
 - Use Tailwind utility classes for styling; component-specific non-utility rules

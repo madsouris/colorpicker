@@ -5,6 +5,12 @@ import { accessSync, constants } from 'node:fs';
 // Playwright's own browser downloads are intentionally not used.
 const systemChromiumCandidates = [
   process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+  // macOS
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+  '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+  // Linux
   '/usr/bin/chromium',
   '/usr/bin/chromium-browser',
   '/usr/bin/google-chrome-stable',
@@ -23,7 +29,7 @@ function resolveSystemChromium() {
   }
 
   throw new Error(
-    'System Chromium not found. Install chromium or set PLAYWRIGHT_CHROMIUM_EXECUTABLE to its path.'
+    'System Chromium not found. Install Chromium/Chrome, or set PLAYWRIGHT_CHROMIUM_EXECUTABLE to its path.'
   );
 }
 
