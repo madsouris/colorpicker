@@ -314,7 +314,7 @@ const App = () => {
           >
             <img
               src="/favicon.svg"
-              alt="color.v logo"
+              alt="Color Generator logo"
               width="48"
               height="48"
               className="h-12 w-12 shrink-0"
@@ -332,6 +332,7 @@ const App = () => {
                 <a
                   href="https://chassis.work"
                   rel="noreferrer"
+                  target="_blank"
                   className="font-medium underline underline-offset-4"
                 >
                   chassis studio

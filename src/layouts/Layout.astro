@@ -8,9 +8,9 @@ export interface Props {
 }
 
 const SITE_URL = "https://color.chassis.work";
-const SITE_NAME = "color.v";
+const SITE_NAME = "Color Generator";
 const DEFAULT_DESCRIPTION =
-    "color.v is a free, browser-only color palette generator for designers. Generate five-color palettes with monochromatic, analogous, complementary and triadic formulas, lock the colors you like, copy HEX/RGB values and download the palette as an SVG.";
+    "Color Generator is a free, browser-only color palette generator for designers. Generate five-color palettes with monochromatic, analogous, complementary and triadic formulas, lock the colors you like, copy HEX/RGB values and download the palette as an SVG.";
 
 const { title, description = DEFAULT_DESCRIPTION } = Astro.props;
 const canonicalUrl = new URL(Astro.url.pathname, SITE_URL).href;
@@ -83,7 +83,7 @@ const structuredData = {
         <meta property="og:image:height" content="1626" />
         <meta
             property="og:image:alt"
-            content="The color.v palette generator showing five generated color swatches."
+            content="The Color Generator palette generator showing five generated color swatches."
         />
 
         <!-- Twitter -->
@@ -93,7 +93,7 @@ const structuredData = {
         <meta name="twitter:image" content={socialImage} />
         <meta
             name="twitter:image:alt"
-            content="The color.v palette generator showing five generated color swatches."
+            content="The Color Generator palette generator showing five generated color swatches."
         />
 
         <script
