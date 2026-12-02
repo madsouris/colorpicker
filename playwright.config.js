@@ -48,7 +48,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm dev',
+    // Run Astro directly (not through a package-manager wrapper) so Playwright
+    // can shut the dev server down cleanly when the run finishes.
+    command: 'exec node node_modules/astro/bin/astro.mjs dev --port 1996',
     url: 'http://localhost:1996',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

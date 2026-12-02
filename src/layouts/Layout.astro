@@ -1,60 +1,62 @@
 ---
-import '../styles/global.css'
+import "glisse/styles.css";
+import "../styles/global.css";
 export interface Props {
-	title: string;
+    title: string;
 }
 
 const { title } = Astro.props;
-
 ---
 
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="description" content="ColorPalette.Gen is a modern color palette generator for designers and developers. Instantly create, lock, and explore beautiful color schemes using advanced color theory formulas." />
-		<meta name="keywords" content="color palette generator, color schemes, color picker, color tool, design tools, UI colors, color theory, complementary, triadic, analogous, monochromatic, rgb, hex, creative, web design, graphic design" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="generator" content={Astro.generator} />
-		<title>{title}</title>
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            name="description"
+            content="ColorPalette.Gen is a modern color palette generator for designers and developers. Instantly create, lock, and explore beautiful color schemes using advanced color theory formulas."
+        />
+        <meta
+            name="keywords"
+            content="color palette generator, color schemes, color picker, color tool, design tools, UI colors, color theory, complementary, triadic, analogous, monochromatic, rgb, hex, creative, web design, graphic design"
+        />
+        <meta name="viewport" content="width=device-width" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="generator" content={Astro.generator} />
+        <title>{title}</title>
 
-		<!-- Open Graph / Facebook -->
-		<meta property="og:title" content="ColorPalette.Gen – Modern Color Palette Generator" />
-		<meta property="og:description" content="Instantly generate, lock, and explore beautiful color palettes for your next project. Powered by color theory and a beautiful UI." />
-		<meta property="og:image" content="/feature.jpg" />
-		<meta property="og:type" content="website" />
-		<meta property="og:url" content="https://color.vannrith.com/" />
+        <!-- Open Graph / Facebook -->
+        <meta
+            property="og:title"
+            content="ColorPalette.Gen – Modern Color Palette Generator"
+        />
+        <meta
+            property="og:description"
+            content="Instantly generate, lock, and explore beautiful color palettes for your next project. Powered by color theory and a beautiful UI."
+        />
+        <meta property="og:image" content="/feature.jpg" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://color.vannrith.com/" />
 
-		<!-- Twitter -->
-		<meta name="twitter:card" content="summary" />
-		<meta name="twitter:title" content="ColorPalette.Gen – Modern Color Palette Generator" />
-		<meta name="twitter:description" content="Instantly generate, lock, and explore beautiful color palettes for your next project. Powered by color theory and a beautiful UI." />
-		<meta name="twitter:image" content="/feature.jpg" />
-	</head>
-	<body class="bg-slate-200 text-slate-800"> {/* Changed background and text for better base contrast */}
-		<slot />
-	</body>
+        <!-- Twitter -->
+        <meta name="twitter:card" content="summary" />
+        <meta
+            name="twitter:title"
+            content="ColorPalette.Gen – Modern Color Palette Generator"
+        />
+        <meta
+            name="twitter:description"
+            content="Instantly generate, lock, and explore beautiful color palettes for your next project. Powered by color theory and a beautiful UI."
+        />
+        <meta name="twitter:image" content="/feature.jpg" />
+    </head>
+    <body class="bg-slate-950 text-slate-100">
+        <slot />
+    </body>
 </html>
-<style is:global>
-	/* Optional: Add any global styles here if needed, beyond Tailwind */
-	body {
-		font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol"; /* Classic macOS font stack */
-	}
-
-	/* Adding a subtle pattern can sometimes enhance the old-school feel, optional */
-	/*
-	body::before {
-		content: "";
-		position: fixed;
-		top: 0;
-		left: 0;
-		width: 100vw;
-		height: 100vh;
-		background-image: linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px);
-		background-size: 20px 20px;
-		z-index: -1;
-		opacity: 0.5;
-	}
-	*/
-</style>

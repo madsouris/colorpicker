@@ -15,8 +15,10 @@ download the palette as an SVG.
 ## Tech stack
 
 - **Astro 7** — static site generation and page shell
-- **React 19** — interactive UI (`App.jsx`, `WelcomeModal.jsx`)
+- **React 19** — interactive UI (`App.jsx`, `WelcomeModal.jsx`, `FormulaSelect.jsx`)
+- **Glisse** — Apple Liquid Glass React components (`Glass`, `Button`, `Dialog`)
 - **Tailwind CSS 4** — styling, loaded through the `@tailwindcss/vite` plugin
+- **Geist** — SF-like UI font, loaded from Google Fonts in `Layout.astro`
 - **Plain JavaScript** — color logic in `src/logic/colorGenerator.js`
 - **Playwright** — end-to-end tests
 
@@ -39,8 +41,9 @@ pnpm test:ui       # open the Playwright UI mode
 ```
 src/
 ├── components/
-│   ├── App.jsx               # Main UI: controls, palette grid, copy/lock/download
-│   └── WelcomeModal.jsx      # Initial welcome/start modal
+│   ├── App.jsx               # Main UI: glass controls, palette grid, copy/lock/download
+│   ├── FormulaSelect.jsx     # Custom Glass listbox for the color formula
+│   └── WelcomeModal.jsx      # Glisse Dialog shown on first visit
 ├── layouts/Layout.astro      # HTML shell, SEO/meta tags
 ├── logic/colorGenerator.js   # Color conversions, monochromatic generator, SVG export
 ├── pages/index.astro         # Renders <App client:load />
@@ -80,13 +83,35 @@ which the config starts automatically via `pnpm dev` on port **1996**.
   predictable. Call `seedRandom(page)` immediately before generating whenever a
   test asserts on hue relationships.
 - UI elements used by tests expose `data-testid` attributes (`formula-select`,
-  `regenerate-button`, `reset-button`, `download-button`, `color-card-N`,
-  `hex-N`, `rgb-N`, `lock-N`, `welcome-modal`, `start-button`). Keep them stable.
+  `formula-option-<value>`, `regenerate-button`, `reset-button`,
+  `download-button`, `color-card-N`, `hex-N`, `rgb-N`, `lock-N`,
+  `welcome-modal`, `start-button`). Keep them stable.
+- The formula picker is the custom `FormulaSelect` listbox, not a native
+  `<select>`. Tests open it by clicking `formula-select` and choose an item with
+  `formula-option-<value>` — do not use `selectOption()`.
+- The welcome dialog is dismissed permanently via `localStorage` key
+  `colorv:welcome-dismissed`; tests run in fresh contexts so it still appears.
 - Clipboard tests rely on the `clipboard-read`/`clipboard-write` permissions
   granted in the Playwright config.
 
 ## Conventions
 
+- The UI is Liquid Glass, built with Glisse. Prefer `Glass`, `Button` and
+  `Dialog` over hand-rolled glass or blur effects. The formula picker is a
+  purpose-built Glass listbox in `FormulaSelect.jsx` (Glisse's native `Select`
+  did not render well here). Do not wrap controls in `Glass` — they are already
+  glass. Theme with the `--lg-*` custom properties in `src/styles/global.css`,
+  not by restyling the components.
+- The header is intentionally naked (no glass container); the chassis studio
+  sponsor card is a separate `Glass` sibling.
+- Persist one-time UI state in `localStorage` (for example the welcome
+  dismissal) rather than showing it on every reload.
+- The page's dynamic palette gradient is marked with `data-glisse-backdrop=""`
+  so the glass can refract it in every browser. Keep that marker on the element
+  directly behind the glass, and give glass a `borderRadius` (its shape).
+- Palette swatches mark themselves as backdrops too. Copy and lock buttons set
+  `tint={getContrastingTextColor(color.hex)}` so labels stay readable on both
+  light and dark swatches.
 - Keep color calculations in plain JavaScript; React components should stay
   focused on state and rendering.
 - Preserve the 5-color palette contract unless the product spec changes.

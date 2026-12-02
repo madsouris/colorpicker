@@ -10,6 +10,7 @@ Deployed at <https://color.vannrith.com/>.
 
 - **Astro 7** — static site generation
 - **React 19** — interactive UI island
+- **Glisse** — Apple Liquid Glass component library
 - **Tailwind CSS 4** — styling via `@tailwindcss/vite`
 - **Playwright** — end-to-end tests (system Chromium)
 

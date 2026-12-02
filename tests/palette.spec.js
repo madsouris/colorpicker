@@ -40,6 +40,12 @@ async function startApp(page) {
   await expect(colorCards(page)).toHaveCount(5);
 }
 
+async function selectFormula(page, formula) {
+  await page.getByTestId('formula-select').click();
+  await page.getByTestId(`formula-option-${formula}`).click();
+  await expect(page.getByTestId('formula-select')).toHaveAttribute('data-value', formula);
+}
+
 async function hexValues(page) {
   return (await page.locator('[data-testid^="hex-"]').allTextContents()).map((text) => text.trim());
 }
@@ -94,6 +100,16 @@ test.describe('color.v app shell', () => {
 
     await expect(page.getByTestId('welcome-modal')).toBeHidden();
     await expect(page.getByTestId('formula-select')).toBeVisible();
+  });
+
+  test('remembers the welcome dismissal across reloads', async ({ page }) => {
+    await startApp(page);
+
+    await page.reload();
+    await waitForAppReady(page);
+
+    await expect(page.getByTestId('welcome-modal')).toBeHidden();
+    await expect(colorCards(page)).toHaveCount(5);
   });
 
   test('renders five colors with hex, rgb and matching swatch backgrounds', async ({ page }) => {
@@ -157,22 +173,64 @@ test.describe('generation', () => {
     await expect(colorCards(page)).toHaveCount(5);
   });
 
-  test('formula selector exposes every formula', async ({ page }) => {
+  test('formula dropdown exposes every formula', async ({ page }) => {
     await startApp(page);
-    const select = page.getByTestId('formula-select');
+    const trigger = page.getByTestId('formula-select');
 
-    await expect(select).toHaveValue('random');
-    await expect(select.locator('option')).toHaveCount(5);
+    await expect(trigger).toHaveAttribute('data-value', 'random');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
-    for (const formula of ['monochromatic', 'analogous', 'complementary', 'triadic']) {
-      await select.selectOption(formula);
-      await expect(select).toHaveValue(formula);
+    const formulas = [
+      ['random', 'Random'],
+      ['monochromatic', 'Monochromatic'],
+      ['analogous', 'Analogous'],
+      ['complementary', 'Complementary'],
+      ['triadic', 'Triadic'],
+    ];
+
+    for (const [value, label] of formulas) {
+      await trigger.click();
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      await expect(trigger.locator('svg')).toHaveCSS('width', '16px');
+      await expect(page.locator('[data-testid^="formula-option-"]')).toHaveCount(5);
+      await expect(page.getByTestId(`formula-option-${value}`)).toBeVisible();
+      await expect(page.locator('[data-testid^="formula-option-"] svg')).toHaveCSS('width', '16px');
+
+      await page.getByTestId(`formula-option-${value}`).click();
+
+      await expect(trigger).toHaveAttribute('data-value', value);
+      await expect(trigger).toContainText(label);
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     }
+  });
+
+  test('formula dropdown pops over the page instead of pushing it down', async ({ page }) => {
+    await startApp(page);
+    const palette = page.getByTestId('palette');
+    const before = await palette.boundingBox();
+
+    const trigger = page.getByTestId('formula-select');
+    const triggerBox = await trigger.boundingBox();
+    await trigger.click();
+
+    const menu = page.getByTestId('formula-menu');
+    await expect(menu).toBeVisible();
+    await expect(menu).toHaveCSS('position', 'absolute');
+
+    const menuBox = await menu.boundingBox();
+    expect(menuBox.y).toBeGreaterThan(triggerBox.y);
+    expect(menuBox.y).toBeLessThan(triggerBox.y + triggerBox.height + 24);
+
+    const after = await palette.boundingBox();
+    expect(after.y).toBeCloseTo(before.y, 1);
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
   });
 
   test('monochromatic palette shares one hue and varies lightness', async ({ page }) => {
     await startApp(page);
-    await page.getByTestId('formula-select').selectOption('monochromatic');
+    await selectFormula(page, 'monochromatic');
     await seedRandom(page);
     await page.getByTestId('regenerate-button').click();
     await expect(colorCards(page)).toHaveCount(5);
@@ -193,7 +251,7 @@ test.describe('generation', () => {
 
   test('analogous palette follows 30° hue steps', async ({ page }) => {
     await startApp(page);
-    await page.getByTestId('formula-select').selectOption('analogous');
+    await selectFormula(page, 'analogous');
     await seedRandom(page);
     await page.getByTestId('regenerate-button').click();
     await expect(colorCards(page)).toHaveCount(5);
@@ -209,7 +267,7 @@ test.describe('generation', () => {
 
   test('complementary palette includes the opposite hue', async ({ page }) => {
     await startApp(page);
-    await page.getByTestId('formula-select').selectOption('complementary');
+    await selectFormula(page, 'complementary');
     await seedRandom(page);
     await page.getByTestId('regenerate-button').click();
     await expect(colorCards(page)).toHaveCount(5);
@@ -226,7 +284,7 @@ test.describe('generation', () => {
 
   test('triadic palette includes hues 120° apart', async ({ page }) => {
     await startApp(page);
-    await page.getByTestId('formula-select').selectOption('triadic');
+    await selectFormula(page, 'triadic');
     await seedRandom(page);
     await page.getByTestId('regenerate-button').click();
     await expect(colorCards(page)).toHaveCount(5);
@@ -262,7 +320,7 @@ test.describe('color actions', () => {
 
   test('Reset returns to random and unlocks every color', async ({ page }) => {
     await startApp(page);
-    await page.getByTestId('formula-select').selectOption('triadic');
+    await selectFormula(page, 'triadic');
 
     const lockButton = page.getByTestId('lock-2');
     await lockButton.click();
@@ -270,7 +328,7 @@ test.describe('color actions', () => {
 
     await page.getByTestId('reset-button').click();
 
-    await expect(page.getByTestId('formula-select')).toHaveValue('random');
+    await expect(page.getByTestId('formula-select')).toHaveAttribute('data-value', 'random');
     await expect(page.getByTestId('lock-2')).toHaveAttribute('data-locked', 'false');
     await expect(colorCards(page)).toHaveCount(5);
   });

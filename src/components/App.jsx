@@ -1,9 +1,71 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Button, Glass } from 'glisse';
+import FormulaSelect from './FormulaSelect.jsx';
 import WelcomeModal from './WelcomeModal.jsx';
 import { generatePalette, getContrastingTextColor, createPaletteSvg, hexToRgb } from '../logic/colorGenerator.js';
 
 // Formulas that produce a real palette (Random picks one of these)
 const REAL_FORMULAS = ['monochromatic', 'analogous', 'complementary', 'triadic'];
+
+const WELCOME_STORAGE_KEY = 'colorv:welcome-dismissed';
+
+// useLayoutEffect runs before paint on the client; useEffect avoids SSR warnings.
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+const FORMULA_OPTIONS = [
+    { value: 'random', label: 'Random' },
+    { value: 'monochromatic', label: 'Monochromatic' },
+    { value: 'analogous', label: 'Analogous' },
+    { value: 'complementary', label: 'Complementary' },
+    { value: 'triadic', label: 'Triadic' },
+];
+
+const SparklesIcon = () => (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2.5l1.8 5.2 5.2 1.8-5.2 1.8L12 16.5l-1.8-5.2L5 9.5l5.2-1.8L12 2.5z" />
+        <path d="M19 15l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9L19 15z" />
+    </svg>
+);
+
+const ResetIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+    </svg>
+);
+
+const DownloadIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+    </svg>
+);
+
+const LockIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+    </svg>
+);
+
+const UnlockIcon = () => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+    </svg>
+);
+
+// A vivid, palette-driven backdrop so the glass has something to bend and frost.
+function paletteBackground(palette) {
+    const fallback = ['#0f172a', '#312e81', '#7c3aed', '#db2777', '#f97316'];
+    const colors = palette.length > 0 ? palette.map((color) => color.hex) : fallback;
+    const at = (index) => colors[index % colors.length];
+
+    return [
+        'linear-gradient(140deg, rgba(2, 6, 23, 0.62), rgba(2, 6, 23, 0.38))',
+        `radial-gradient(55% 55% at 8% 12%, ${at(0)} 0%, transparent 68%)`,
+        `radial-gradient(50% 50% at 92% 10%, ${at(1)} 0%, transparent 68%)`,
+        `radial-gradient(55% 55% at 10% 88%, ${at(2)} 0%, transparent 68%)`,
+        `radial-gradient(60% 60% at 90% 86%, ${at(3)} 0%, transparent 70%)`,
+        `linear-gradient(135deg, ${at(4)} 0%, ${at(0)} 100%)`,
+    ].join(', ');
+}
 
 function getRandomHexColor() {
     const hex = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
@@ -249,6 +311,11 @@ const App = () => {
     };
 
     const handleStart = () => {
+        try {
+            window.localStorage.setItem(WELCOME_STORAGE_KEY, 'true');
+        } catch {
+            // Storage can be unavailable (private mode); still dismiss this time.
+        }
         setIsWelcomeVisible(false);
     };
 
@@ -296,6 +363,17 @@ const App = () => {
         URL.revokeObjectURL(url);
     };
 
+    // Returning visitors skip the welcome dialog; this runs before the first paint.
+    useIsomorphicLayoutEffect(() => {
+        try {
+            if (window.localStorage.getItem(WELCOME_STORAGE_KEY) === 'true') {
+                setIsWelcomeVisible(false);
+            }
+        } catch {
+            // Storage can be unavailable (private mode); keep showing the welcome.
+        }
+    }, []);
+
     // Generate the initial palette once on mount
     useEffect(() => {
         document.title = 'ColorPalette.Gen'; // Set webpage title
@@ -329,142 +407,174 @@ const App = () => {
     }, []);
 
     return (
-        <div id="color-v-app" className="flex flex-col min-h-screen bg-slate-100">
-            {isWelcomeVisible && <WelcomeModal onStart={handleStart} />}
+        <div id="color-v-app" data-theme="dark" className="relative isolate min-h-screen overflow-hidden bg-slate-950 text-white">
+            <div
+                data-glisse-backdrop=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-20"
+                style={{ background: paletteBackground(palette) }}
+            />
 
-            {/* Title Bar */}
-            <header className="py-3 border-b border-slate-300 bg-white shadow-sm">
-                <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 items-center">
-                        <div className="lg:col-span-2">
-                            <h1 className="text-2xl font-semibold text-slate-700 tracking-tight">
+            <WelcomeModal open={isWelcomeVisible} onStart={handleStart} />
+
+            <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-4 p-4 sm:p-6 lg:p-8">
+                {/* Header and sponsor */}
+                <div className="flex shrink-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                    <header
+                        className="flex items-center gap-3"
+                        style={{ textShadow: '0 2px 18px rgba(2, 6, 23, 0.65)' }}
+                    >
+                        <img src="/favicon.svg" alt="color.v logo" className="h-12 w-12 shrink-0" />
+                        <div>
+                            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                                 ColorPalette.Gen
                             </h1>
-                            <p className="text-xs text-slate-700 tracking-tight">
-                                by vannrith.com
+                            <p className="mt-1 text-sm opacity-70">
+                                by{' '}
+                                <a
+                                    href="https://chassis.work"
+                                    rel="noreferrer"
+                                    className="font-medium underline underline-offset-4"
+                                >
+                                    chassis studio
+                                </a>
                             </p>
                         </div>
-                        <div className="text-right">
-                            <div className="flex items-center border border-blue-600 bg-white rounded-lg  px-4 py-2 gap-4 text-left grow-0">
-                                <img src="/souris.JPG" alt="Ad" className="w-20 h-20 rounded object-cover " />
-                                <div className="flex flex-col justify-center">
-                                    <h3 className="text-base font-semibold text-slate-700 leading-tight">
-                                        Hire a Design Partner!
-                                    </h3>
+                    </header>
 
-                                    <p className="text-xs text-slate-500 mb-2">
-                                        Available for your next big ideas. High-quality visuals on subscription.
+                    <aside aria-label="Sponsored by chassis studio" className="w-full lg:w-[380px]">
+                        <Glass style={{ borderRadius: 24, padding: '0.9rem 1rem' }}>
+                            <div className="flex items-center gap-3">
+                                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-fuchsia-500 via-violet-500 to-cyan-400 text-sm font-semibold text-slate-950 shadow-lg">
+                                    cs
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-[10px] uppercase tracking-[0.18em] opacity-55">
+                                        Powered by chassis studio
                                     </p>
-
-                                    <a href="//design.vannrith.com" rel="nofollow" className="text-xs font-medium text-blue-600 uppercase tracking-tight ">
-                                        See Plans
+                                    <p className="mt-1 text-sm font-semibold leading-snug">
+                                        Design &amp; engineering for ambitious digital products.
+                                    </p>
+                                    <a
+                                        href="https://chassis.work/services"
+                                        rel="noreferrer"
+                                        className="mt-1 inline-flex items-center gap-1 text-xs font-medium underline underline-offset-4 opacity-90"
+                                    >
+                                        Explore services
+                                        <span aria-hidden="true">→</span>
                                     </a>
                                 </div>
                             </div>
-                        </div>
-                    </div>
+                        </Glass>
+                    </aside>
                 </div>
-            </header>
 
-            {/* Control Bar */}
-            <nav className="py-4 border-b border-slate-300 bg-slate-50">
-                <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex items-end gap-2 w-full">
-                        {/* Controls group: selector, regenerate, reset */}
-                        <div className="flex flex-row gap-2 items-end flex-shrink-0">
-                            <div className="flex flex-col">
-                                <label htmlFor="formulaSelect" className="text-xs text-slate-600 mb-1">Color Formula</label>
-                                <select id="formulaSelect" data-testid="formula-select" value={selectedFormula}
-                                    onChange={(event) => setSelectedFormula(event.target.value)}
-                                    className="form-select px-3 py-2 border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent text-sm cursor-pointer">
-                                    <option value="random">Random</option>
-                                    <option value="monochromatic">Monochromatic</option>
-                                    <option value="analogous">Analogous</option>
-                                    <option value="complementary">Complementary</option>
-                                    <option value="triadic">Triadic</option>
-                                </select>
-                            </div>
-                            <button onClick={() => regeneratePalette()}
-                                data-testid="regenerate-button"
-                                className="bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 active:from-blue-700 active:to-blue-800 text-white font-medium py-2 px-4 md:px-6 rounded-full shadow-md hover:shadow-lg active:shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-opacity-75 transition-all duration-150 ease-in-out cursor-pointer text-sm flex items-center gap-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 512 512" fill="currentColor">
-                                    <path d="m320 192l-85.333-32L320 127.968l32-85.301l32.03 85.301L469.333 160l-85.303 32L352 277.333zM149.333 362.667L42.667 320l106.666-42.667L192 170.667l42.667 106.666L341.333 320l-106.666 42.667L192 469.333z" />
-                                </svg>
-                                <span className="hidden md:inline">Regenerate</span>
-                            </button>
-                            <button onClick={resetPalette} data-testid="reset-button" className="text-blue-600 hover:text-blue-800 font-medium py-2 px-2 rounded flex items-center gap-1 text-sm focus:outline-none cursor-pointer">
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                </svg>
-                                <span className="hidden md:inline">Reset</span>
-                            </button>
+                {/* Controls */}
+                <nav aria-label="Palette controls" className="shrink-0">
+                    <div className="flex flex-wrap items-end gap-3">
+                        <div className="flex flex-col gap-1">
+                            <span className="text-xs font-medium text-white/70">
+                                Color Formula
+                            </span>
+                            <FormulaSelect
+                                value={selectedFormula}
+                                options={FORMULA_OPTIONS}
+                                onChange={setSelectedFormula}
+                            />
                         </div>
-                        {/* Download button pushed to end */}
-                        <button onClick={downloadPalette}
+                        <Button
+                            data-testid="regenerate-button"
+                            variant="filled"
+                            icon={<SparklesIcon />}
+                            onClick={() => regeneratePalette()}
+                        >
+                            <span className="flex items-center gap-2">
+                                Regenerate
+                                <kbd className="rounded-md border border-white/30 bg-white/15 px-1.5 py-0.5 font-sans text-[10px] font-semibold leading-none tracking-wide text-white/90">
+                                    Space
+                                </kbd>
+                            </span>
+                        </Button>
+                        <Button data-testid="reset-button" icon={<ResetIcon />} onClick={resetPalette}>
+                            Reset
+                        </Button>
+                        <Button
                             data-testid="download-button"
-                            className="ml-auto bg-gradient-to-b from-zinc-50 to-zinc-100 hover:from-zinc-100 hover:to-zinc-200 active:from-zinc-200 active:to-zinc-300 text-zinc-800 font-medium py-2 px-4 md:px-6 rounded-full shadow-md hover:shadow-lg active:shadow-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:ring-opacity-75 transition-all duration-150 ease-in-out cursor-pointer text-sm flex items-center gap-2 border border-zinc-200">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24"
-                                stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"
-                                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                            </svg>
-                            <span className="hidden md:inline">Download SVG</span>
-                        </button>
+                            className="sm:ml-auto"
+                            icon={<DownloadIcon />}
+                            onClick={downloadPalette}
+                        >
+                            Download SVG
+                        </Button>
                     </div>
-                </div>
-            </nav>
+                    <p className="mt-2 text-xs text-white/60">
+                        Lock colors to keep them between generations.
+                    </p>
+                </nav>
 
-            {/* Palette Display Area */}
-            <main data-testid="palette" className="flex-grow grid grid-cols-1 md:grid-cols-5 overflow-hidden">
-                {palette.length > 0 ? (
-                    palette.map((color, index) => (
-                        <div key={index} data-testid={`color-card-${index}`}
-                            style={{ backgroundColor: color.hex, color: getContrastingTextColor(color.hex) }}
-                            className="flex flex-row md:flex-col gap-8 justify-between items-center md:justify-center md:items-center text-center p-4 relative">
+                {/* Palette */}
+                <main
+                    data-testid="palette"
+                    className="grid flex-grow grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
+                >
+                    {palette.length > 0 ? (
+                        palette.map((color, index) => (
+                            <div
+                                key={index}
+                                data-testid={`color-card-${index}`}
+                                data-glisse-backdrop=""
+                                style={{ backgroundColor: color.hex }}
+                                className="relative flex min-h-[150px] flex-col items-center justify-center gap-2 rounded-[28px] p-4 shadow-2xl lg:min-h-[52vh]"
+                            >
+                                <div className="absolute right-4 top-4">
+                                    <Button
+                                        variant="glass"
+                                        size="sm"
+                                        data-testid={`lock-${index}`}
+                                        data-locked={color.locked}
+                                        aria-pressed={color.locked}
+                                        aria-label={color.locked ? 'Unlock color' : 'Lock color'}
+                                        tint={getContrastingTextColor(color.hex)}
+                                        icon={color.locked ? <LockIcon /> : <UnlockIcon />}
+                                        onClick={() => toggleLock(index)}
+                                    />
+                                </div>
 
-                            {/* Color Codes */}
-                            <div className=" flex flex-col gap-0 md:gap-2 text-left md:text-center items-start md:items-center">
-                                <p onClick={() => copyToClipboard(color.hex, index, 'hex')}
+                                <Button
+                                    variant="glass"
+                                    size="lg"
                                     data-testid={`hex-${index}`}
-                                    className="font-mono font-bold text-sm sm:text-base lg:text-3xl cursor-pointer uppercase tracking-tight p-2 bg-transparent hover:bg-white/10 rounded-lg">
-                                    {copied && copied.index === index && copied.type === 'hex' ? 'HEX copied!' : color.hex}
-                                </p>
-                                <p onClick={() => copyToClipboard(color.rgb, index, 'rgb')}
+                                    className="w-full max-w-[240px]"
+                                    tint={getContrastingTextColor(color.hex)}
+                                    onClick={() => copyToClipboard(color.hex, index, 'hex')}
+                                >
+                                    <span className="font-mono text-sm font-semibold tracking-tight sm:text-base">
+                                        {copied && copied.index === index && copied.type === 'hex' ? 'HEX copied!' : color.hex}
+                                    </span>
+                                </Button>
+                                <Button
+                                    variant="glass"
+                                    size="sm"
                                     data-testid={`rgb-${index}`}
-                                    className="font-mono tracking-tight text-xs sm:text-sm cursor-pointer uppercase p-2 bg-transparent hover:bg-white/10 rounded-lg">
-                                    {copied && copied.index === index && copied.type === 'rgb' ? 'RGB copied!' : color.rgb}
-                                </p>
+                                    className="w-full max-w-[240px]"
+                                    tint={getContrastingTextColor(color.hex)}
+                                    onClick={() => copyToClipboard(color.rgb, index, 'rgb')}
+                                >
+                                    <span className="font-mono text-[10px] tracking-tight sm:text-xs">
+                                        {copied && copied.index === index && copied.type === 'rgb' ? 'RGB copied!' : color.rgb}
+                                    </span>
+                                </Button>
                             </div>
-
-                            {/* Lock/Unlock Button */}
-                            <button onClick={() => toggleLock(index)}
-                                data-testid={`lock-${index}`}
-                                data-locked={color.locked}
-                                aria-pressed={color.locked}
-                                aria-label={color.locked ? 'Unlock color' : 'Lock color'}
-                                className={`p-2 rounded-full transition-colors cursor-pointer ${color.locked ? 'bg-white/20 hover:bg-white/30' : ''}`}>
-                                {color.locked ? (
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none"
-                                        viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"
-                                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                    </svg>
-                                ) : (
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"
-                                            d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
-                                    </svg>
-                                )}
-                            </button>
+                        ))
+                    ) : (
+                        <div className="col-span-full flex min-h-[40vh] items-center justify-center">
+                            <Glass style={{ borderRadius: 24, padding: '1rem 1.5rem' }}>
+                                Generating your palette...
+                            </Glass>
                         </div>
-                    ))
-                ) : (
-                    <div className="col-span-full flex items-center justify-center text-slate-600 p-10">
-                        <p>Generating your palette...</p>
-                    </div>
-                )}
-            </main>
+                    )}
+                </main>
+            </div>
         </div>
     );
 };
