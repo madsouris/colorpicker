@@ -2,17 +2,27 @@
   "name": "astro",
   "type": "module",
   "version": "0.0.1",
+  "packageManager": "pnpm@12.25.1",
   "scripts": {
     "dev": "astro dev --port 1996",
     "build": "astro build",
     "preview": "astro preview --port 1996",
-    "astro": "astro"
+    "astro": "astro",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed"
   },
   "dependencies": {
-    "@astrojs/vue": "^5.0.13",
-    "@tailwindcss/vite": "^4.1.5",
-    "astro": "^5.7.11",
-    "tailwindcss": "^4.1.5",
-    "vue": "^3.5.13"
+    "@astrojs/react": "^7.1.9",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "astro": "^7.4.14",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
   }
 }

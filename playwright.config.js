@@ -1,0 +1,56 @@
+import { defineConfig } from '@playwright/test';
+import { accessSync, constants } from 'node:fs';
+
+// Prefer an explicit override, otherwise use the Chromium installed on the system.
+// Playwright's own browser downloads are intentionally not used.
+const systemChromiumCandidates = [
+  process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/google-chrome',
+  '/snap/bin/chromium',
+].filter(Boolean);
+
+function resolveSystemChromium() {
+  for (const candidate of systemChromiumCandidates) {
+    try {
+      accessSync(candidate, constants.X_OK);
+      return candidate;
+    } catch {
+      // Try the next candidate.
+    }
+  }
+
+  throw new Error(
+    'System Chromium not found. Install chromium or set PLAYWRIGHT_CHROMIUM_EXECUTABLE to its path.'
+  );
+}
+
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  reporter: [['list'], ['html', { open: 'never' }]],
+  use: {
+    baseURL: 'http://localhost:1996',
+    launchOptions: {
+      executablePath: resolveSystemChromium(),
+    },
+    permissions: ['clipboard-read', 'clipboard-write'],
+    trace: 'on-first-retry',
+  },
+  projects: [
+    {
+      name: 'system-chromium',
+      use: { browserName: 'chromium' },
+    },
+  ],
+  webServer: {
+    command: 'pnpm dev',
+    url: 'http://localhost:1996',
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+});

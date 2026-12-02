@@ -1,47 +1,39 @@
-# Astro Starter Kit: Minimal
+# color.v
+
+A free, browser-only color palette generator for designers. Pick a color-theory
+formula, generate a five-color palette, lock colors you like, copy HEX/RGB
+values, and export the palette as an SVG.
+
+Deployed at <https://color.vannrith.com/>.
+
+## Stack
+
+- **Astro 7** — static site generation
+- **React 19** — interactive UI island
+- **Tailwind CSS 4** — styling via `@tailwindcss/vite`
+- **Playwright** — end-to-end tests (system Chromium)
+
+## Development
+
+Requires Node 22.23.4+ and **pnpm** (the only supported package manager).
 
 ```sh
-npm create astro@latest -- --template minimal
+pnpm install       # install dependencies
+pnpm dev           # dev server at http://localhost:1996
+pnpm build         # production build to ./dist
+pnpm preview       # preview the production build
 ```
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/minimal)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/astro/tree/latest/examples/minimal)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro?devcontainer_path=.devcontainer/minimal/devcontainer.json)
+## Testing
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
-
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+```sh
+pnpm test          # headless Playwright run
+pnpm test:headed   # visible browser
+pnpm test:ui       # Playwright UI mode
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+Tests run against the Astro dev server on port **1996** and use the Chromium
+installed on your system (no `playwright install` step). Override the browser
+path with `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chromium`.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+See [AGENTS.md](./AGENTS.md) for architecture, conventions, and test details.
